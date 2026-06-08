@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가상 실로폰·마림바</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080B14;--panel:#0D1B2A;
+  --glass:rgba(255,255,255,0.06);--glass-b:rgba(255,255,255,0.12);
+  --text:#F0F4FF;--muted:#8B9BB4;--accent:#4FC3F7;
+}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Nunito',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:16px 12px 24px;
+  background-image:
+    radial-gradient(ellipse at 20% 20%,rgba(79,195,247,0.06) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 80%,rgba(155,93,229,0.06) 0%,transparent 50%);
+}
+header{
+  width:100%;max-width:960px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px;
+}
+h1{
+  font-family:'Fredoka',sans-serif;font-size:1.8rem;font-weight:700;
+  background:linear-gradient(135deg,#4FC3F7,#9B5DE5);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.toggle-group{
+  display:flex;background:var(--glass);border:1px solid var(--glass-b);
+  border-radius:999px;padding:4px;gap:4px;
+}
+.toggle-group button{
+  font-family:'Fredoka',sans-serif;font-size:0.95rem;font-weight:600;
+  padding:7px 18px;border:none;border-radius:999px;cursor:pointer;
+  background:transparent;color:var(--muted);transition:all 200ms ease;
+}
+.toggle-group button.active{background:var(--accent);color:#080B14;}
+.controls-bar{
+  width:100%;max-width:960px;
+  display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;
+  background:var(--glass);border:1px solid var(--glass-b);
+  border-radius:14px;padding:10px 16px;backdrop-filter:blur(12px);
+}
+.vol-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:120px;}
+.vol-wrap label{font-size:0.82rem;color:var(--muted);white-space:nowrap;}
+input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer;}
+.ctrl-btn{
+  font-family:'Nunito',sans-serif;font-size:0.82rem;font-weight:600;
+  padding:7px 14px;border:1px solid var(--glass-b);border-radius:8px;
+  background:var(--glass);color:var(--text);cursor:pointer;
+  transition:all 200ms ease;white-space:nowrap;
+}
+.ctrl-btn:hover{background:rgba(255,255,255,0.1);border-color:var(--accent);color:var(--accent);}
+.ctrl-btn.active{background:rgba(79,195,247,0.18);border-color:var(--accent);color:var(--accent);}
+.keys-wrap{
+  width:100%;max-width:960px;
+  display:flex;justify-content:center;align-items:flex-end;
+  gap:10px;padding:32px 12px 20px;overflow-x:auto;
+}
+.key{
+  position:relative;flex-shrink:0;
+  width:88px;height:260px;
+  border-radius:14px 14px 26px 26px;
+  cursor:pointer;transition:transform 150ms ease,filter 150ms ease;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:14px;user-select:none;-webkit-user-select:none;
+  outline:none;
+}
+.key:hover{filter:brightness(1.35);transform:scaleY(1.03);}
+.key.pressed{transform:scaleY(0.93)!important;filter:brightness(1.6)!important;}
+.key.guide-active{animation:guide-ring 800ms ease-in-out infinite;}
+.key-main{font-family:'Fredoka',sans-serif;font-size:1.1rem;font-weight:700;color:rgba(255,255,255,0.92);text-shadow:0 1px 4px rgba(0,0,0,0.5);}
+.key-sub{font-family:'Nunito',sans-serif;font-size:0.68rem;font-weight:500;color:rgba(255,255,255,0.55);margin-top:2px;}
+.key-kbd{font-family:'Nunito',sans-serif;font-size:0.62rem;color:rgba(255,255,255,0.38);margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;}
+.particle{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;animation:pfloat 500ms ease-out forwards;}
+.guide-panel{
+  width:100%;max-width:960px;
+  background:var(--glass);border:1px solid var(--glass-b);
+  border-radius:14px;padding:16px 20px;margin-bottom:14px;
+  backdrop-filter:blur(12px);
+}
+.guide-panel.hidden{display:none;}
+.guide-panel h3{font-family:'Fredoka',sans-serif;font-size:1.1rem;color:var(--accent);margin-bottom:12px;}
+.guide-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.guide-row select{
+  font-family:'Nunito',sans-serif;font-size:0.82rem;
+  padding:7px 10px;background:var(--panel);border:1px solid var(--glass-b);
+  border-radius:8px;color:var(--text);cursor:pointer;
+}
+.guide-tempo-wrap{display:flex;align-items:center;gap:6px;}
+.guide-tempo-wrap label{font-size:0.78rem;color:var(--muted);}
+.guide-tempo-wrap span{font-size:0.78rem;color:var(--muted);min-width:36px;}
+.guide-prog{font-family:'Fredoka',sans-serif;font-size:0.95rem;color:var(--muted);}
+.rec-bar{
+  width:100%;max-width:960px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--glass);border:1px solid var(--glass-b);
+  border-radius:14px;padding:10px 16px;backdrop-filter:blur(12px);
+  margin-bottom:14px;
+}
+.rec-btn{
+  font-family:'Nunito',sans-serif;font-size:0.82rem;font-weight:700;
+  padding:9px 15px;border-radius:8px;cursor:pointer;transition:all 200ms ease;
+  border:1px solid transparent;
+}
+#record-btn{background:rgba(255,71,87,0.15);color:#FF4757;border-color:rgba(255,71,87,0.35);}
+#record-btn:hover,#record-btn.recording{background:#FF4757;color:#fff;}
+#record-btn.recording{animation:recpulse 1s ease-in-out infinite;}
+#play-btn{background:rgba(6,214,160,0.15);color:#06D6A0;border-color:rgba(6,214,160,0.35);}
+#play-btn:hover{background:#06D6A0;color:#080B14;}
+#clear-btn{background:rgba(139,155,180,0.15);color:var(--muted);border-color:rgba(139,155,180,0.25);}
+#clear-btn:hover{background:rgba(139,155,180,0.3);color:var(--text);}
+.slots{display:flex;gap:7px;margin-left:auto;}
+.slot-btn{
+  width:34px;height:34px;border-radius:8px;border:1px solid var(--glass-b);
+  background:var(--glass);color:var(--muted);font-family:'Fredoka',sans-serif;
+  font-size:0.88rem;cursor:pointer;transition:all 200ms ease;
+}
+.slot-btn.has-data{border-color:var(--accent);color:var(--accent);background:rgba(79,195,247,0.1);}
+.slot-btn:hover{border-color:var(--accent);color:var(--accent);}
+footer{color:var(--muted);font-size:0.76rem;text-align:center;padding:10px;line-height:1.7;}
+footer strong{color:var(--text);}
+
+@keyframes pfloat{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:translate(var(--dx,0px),-58px) scale(0);}}
+@keyframes guide-ring{
+  0%,100%{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.5);}
+  50%{outline:3px solid #fff;outline-offset:6px;box-shadow:0 0 0 6px #fff,0 0 42px rgba(255,255,255,.7);}
+}
+@keyframes recpulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+@media(max-width:768px){
+  h1{font-size:1.4rem;}
+  .key{width:60px;height:190px;}
+  .keys-wrap{gap:7px;padding:20px 8px;}
+  .key-main{font-size:.9rem;}
+}
+@media(max-width:480px){
+  .key{width:42px;height:155px;}
+  .key-main{font-size:.8rem;}
+  .key-kbd{display:none;}
+  .controls-bar{padding:8px 10px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .key,.key:hover,.key.guide-active{animation:none!important;transition:none!important;}
+  .particle{display:none!important;}
+}
+</style>
+</head>
+<body>
+<div data-testid="app" id="app">
+
+<header>
+  <h1>가상 실로폰·마림바</h1>
+  <div data-testid="instrument-toggle" id="instrument-toggle" class="toggle-group">
+    <button data-testid="xylophone-btn" id="xylophone-btn" class="active">실로폰</button>
+    <button data-testid="marimba-btn" id="marimba-btn">마림바</button>
+  </div>
+</header>
+
+<div class="controls-bar">
+  <div class="vol-wrap">
+    <label for="volume-slider">볼륨</label>
+    <input data-testid="volume-slider" id="volume-slider" type="range" min="0" max="100" value="70">
+  </div>
+  <button data-testid="label-toggle" id="label-toggle" class="ctrl-btn">음이름 보기</button>
+  <button data-testid="guide-mode-btn" id="guide-mode-btn" class="ctrl-btn">따라 치기</button>
+</div>
+
+<div class="keys-wrap" id="keys-wrap"></div>
+
+<div data-testid="guide-panel" id="guide-panel" class="guide-panel hidden">
+  <h3>따라 치기 모드</h3>
+  <div class="guide-row">
+    <select data-testid="guide-song-select" id="guide-song-select">
+      <option value="0">나비야</option>
+      <option value="1">학교종이 땡땡땡</option>
+      <option value="2">반짝반짝 작은 별</option>
+    </select>
+    <div class="guide-tempo-wrap">
+      <label for="tempo-slider">속도</label>
+      <input id="tempo-slider" type="range" min="50" max="200" value="100" style="width:90px;">
+      <span id="tempo-label">보통</span>
+    </div>
+    <span data-testid="guide-progress" id="guide-progress" class="guide-prog">0 / 0</span>
+    <button data-testid="guide-stop-btn" id="guide-stop-btn" class="ctrl-btn">그만하기</button>
+  </div>
+</div>
+
+<div class="rec-bar">
+  <button data-testid="record-btn" id="record-btn" class="rec-btn">● 녹음</button>
+  <button data-testid="play-btn" id="play-btn" class="rec-btn">▶ 재생</button>
+  <button data-testid="clear-btn" id="clear-btn" class="rec-btn">■ 초기화</button>
+  <div class="slots">
+    <button data-testid="save-slot-0" id="save-slot-0" class="slot-btn">1</button>
+    <button data-testid="save-slot-1" id="save-slot-1" class="slot-btn">2</button>
+    <button data-testid="save-slot-2" id="save-slot-2" class="slot-btn">3</button>
+    <button data-testid="save-slot-3" id="save-slot-3" class="slot-btn">4</button>
+    <button data-testid="save-slot-4" id="save-slot-4" class="slot-btn">5</button>
+  </div>
+</div>
+
+<footer>
+  키보드 단축키: <strong>A</strong>=도&nbsp; <strong>S</strong>=레&nbsp; <strong>D</strong>=미&nbsp; <strong>F</strong>=파&nbsp; <strong>G</strong>=솔&nbsp; <strong>H</strong>=라&nbsp; <strong>J</strong>=시&nbsp; <strong>K</strong>=도(높은)
+</footer>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const NOTES=[
+  {solfege:'도',noteId:'C4',freq:261.63,key:'a',color:'#FF4757',glow:'rgba(255,71,87,0.7)'},
+  {solfege:'레',noteId:'D4',freq:293.66,key:'s',color:'#FF6B35',glow:'rgba(255,107,53,0.7)'},
+  {solfege:'미',noteId:'E4',freq:329.63,key:'d',color:'#FFD166',glow:'rgba(255,209,102,0.7)'},
+  {solfege:'파',noteId:'F4',freq:349.23,key:'f',color:'#06D6A0',glow:'rgba(6,214,160,0.7)'},
+  {solfege:'솔',noteId:'G4',freq:392.00,key:'g',color:'#118AB2',glow:'rgba(17,138,178,0.7)'},
+  {solfege:'라',noteId:'A4',freq:440.00,key:'h',color:'#4FC3F7',glow:'rgba(79,195,247,0.7)'},
+  {solfege:'시',noteId:'B4',freq:493.88,key:'j',color:'#9B5DE5',glow:'rgba(155,93,229,0.7)'},
+  {solfege:'도',noteId:'C5',freq:523.25,key:'k',color:'#F72585',glow:'rgba(247,37,133,0.7)'},
+];
+const SONGS=[
+  {name:'나비야',notes:[4,2,4,2,1,2,3,2,1,0,2,3,4,5,4,2,0,4,2,1,2,0]},
+  {name:'학교종이 땡땡땡',notes:[4,4,5,5,4,4,2,4,4,2,2,1,1,1,4,4,5,5,4,4,2,4,2,1,2,0]},
+  {name:'반짝반짝 작은 별',notes:[0,0,4,4,5,5,4,3,3,2,2,1,1,0,4,4,3,3,2,2,1,4,4,3,3,2,2,1,0,0,4,4,5,5,4,3,3,2,2,1,1,0]},
+];
+
+// ── STATE ─────────────────────────────────────────────
+let mode='xylophone';
+let labelType='solfege';
+let volume=0.7;
+let isRecording=false;
+let recording=[];
+let recordingStart=0;
+let isPlaying=false;
+let pbTimeouts=[];
+let guideActive=false;
+let guideSongIndex=0;
+let guideStep=0;
+let guideTempo=1.0;
+let guideTimeout=null;
+let savedSlots=[null,null,null,null,null];
+let audioCtx=null;
+
+// ── AUDIO ─────────────────────────────────────────────
+function getCtx(){
+  if(!audioCtx){
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(C) audioCtx=new C();
+  }
+  return audioCtx;
+}
+
+function playNote(idx){
+  const n=NOTES[idx];
+  if(!n) return;
+  animateKey(idx);
+  if(isRecording) recording.push({noteIndex:idx,time:Date.now()-recordingStart});
+  if(guideActive) checkGuideNote(idx);
+  const ctx=getCtx();
+  if(!ctx) return;
+  const freq=n.freq, now=ctx.currentTime;
+  if(mode==='xylophone'){
+    const o1=ctx.createOscillator(), g1=ctx.createGain();
+    o1.type='triangle';
+    o1.frequency.setValueAtTime(freq,now);
+    g1.gain.setValueAtTime(volume*0.6,now);
+    g1.gain.exponentialRampToValueAtTime(0.001,now+0.4);
+    o1.connect(g1); g1.connect(ctx.destination);
+    o1.start(now); o1.stop(now+0.45);
+    const o2=ctx.createOscillator(), g2=ctx.createGain();
+    o2.type='sawtooth';
+    o2.frequency.setValueAtTime(freq*2.1,now);
+    g2.gain.setValueAtTime(volume*0.12,now);
+    g2.gain.exponentialRampToValueAtTime(0.001,now+0.15);
+    o2.connect(g2); g2.connect(ctx.destination);
+    o2.start(now); o2.stop(now+0.2);
+  } else {
+    const o1=ctx.createOscillator(), g1=ctx.createGain();
+    o1.type='sine';
+    o1.frequency.setValueAtTime(freq,now);
+    g1.gain.setValueAtTime(0.001,now);
+    g1.gain.linearRampToValueAtTime(volume*0.7,now+0.005);
+    g1.gain.exponentialRampToValueAtTime(0.001,now+1.2);
+    o1.connect(g1); g1.connect(ctx.destination);
+    o1.start(now); o1.stop(now+1.25);
+    const o2=ctx.createOscillator(), g2=ctx.createGain();
+    o2.type='triangle';
+    o2.frequency.setValueAtTime(freq*3,now);
+    g2.gain.setValueAtTime(0.001,now);
+    g2.gain.linearRampToValueAtTime(volume*0.08,now+0.005);
+    g2.gain.exponentialRampToValueAtTime(0.001,now+0.3);
+    o2.connect(g2); g2.connect(ctx.destination);
+    o2.start(now); o2.stop(now+0.35);
+  }
+}
+
+// ── KEYS ──────────────────────────────────────────────
+function renderKeys(){
+  const wrap=document.getElementById('keys-wrap');
+  wrap.innerHTML='';
+  NOTES.forEach((n,idx)=>{
+    const el=document.createElement('div');
+    el.className='key';
+    el.dataset.testid=`key-${idx}`;
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('aria-label',`${n.solfege} ${n.noteId} 음`);
+    el.style.background=`linear-gradient(180deg,${n.color}BB 0%,${n.color} 40%,${n.color}CC 100%)`;
+    el.style.boxShadow=`0 -4px 0 rgba(255,255,255,0.22) inset,0 8px 0 rgba(0,0,0,0.32) inset,0 16px 32px ${n.glow}`;
+    const main=document.createElement('div'); main.className='key-main';
+    main.textContent=labelType==='solfege'?n.solfege:n.noteId;
+    const sub=document.createElement('div'); sub.className='key-sub';
+    sub.textContent=labelType==='solfege'?n.noteId:n.solfege;
+    const kbd=document.createElement('div'); kbd.className='key-kbd';
+    kbd.textContent=n.key.toUpperCase();
+    el.appendChild(main); el.appendChild(sub); el.appendChild(kbd);
+    el.addEventListener('mousedown',e=>{e.preventDefault();playNote(idx);});
+    el.addEventListener('touchstart',e=>{e.preventDefault();playNote(idx);},{passive:false});
+    el.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();playNote(idx);}});
+    wrap.appendChild(el);
+  });
+  if(guideActive) highlightGuideKey(SONGS[guideSongIndex].notes[guideStep]);
+}
+
+function animateKey(idx){
+  const el=document.querySelector(`[data-testid="key-${idx}"]`);
+  if(!el) return;
+  el.classList.add('pressed');
+  setTimeout(()=>el.classList.remove('pressed'),200);
+  for(let i=0;i<3;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.background=NOTES[idx].color;
+    p.style.left=(20+Math.random()*60)+'%';
+    p.style.top='20%';
+    p.style.setProperty('--dx',((Math.random()-0.5)*38)+'px');
+    el.appendChild(p);
+    setTimeout(()=>p.remove(),560);
+  }
+}
+
+// ── MODE ──────────────────────────────────────────────
+function setMode(m){
+  mode=m;
+  document.getElementById('xylophone-btn').classList.toggle('active',m==='xylophone');
+  document.getElementById('marimba-btn').classList.toggle('active',m==='marimba');
+}
+document.getElementById('xylophone-btn').addEventListener('click',()=>setMode('xylophone'));
+document.getElementById('marimba-btn').addEventListener('click',()=>setMode('marimba'));
+
+// ── VOLUME ────────────────────────────────────────────
+document.getElementById('volume-slider').addEventListener('input',e=>{volume=e.target.value/100;});
+
+// ── LABEL TOGGLE ─────────────────────────────────────
+const lblBtn=document.getElementById('label-toggle');
+lblBtn.addEventListener('click',()=>{
+  labelType=labelType==='solfege'?'note':'solfege';
+  lblBtn.textContent=labelType==='solfege'?'음이름 보기':'계이름 보기';
+  lblBtn.classList.toggle('active',labelType==='note');
+  renderKeys();
+});
+
+// ── KEYBOARD ─────────────────────────────────────────
+const keyMap={};
+NOTES.forEach((n,i)=>{keyMap[n.key]=i;});
+document.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  const k=e.key.toLowerCase();
+  if(keyMap[k]!==undefined) playNote(keyMap[k]);
+});
+
+// ── RECORDING ─────────────────────────────────────────
+const recBtn=document.getElementById('record-btn');
+const plyBtn=document.getElementById('play-btn');
+const clrBtn=document.getElementById('clear-btn');
+
+recBtn.addEventListener('click',()=>isRecording?stopRecording():startRecording());
+plyBtn.addEventListener('click',()=>{if(recording.length>0&&!isPlaying) startPlayback();});
+clrBtn.addEventListener('click',()=>{stopPlayback();recording=[];});
+
+function startRecording(){
+  if(isPlaying) stopPlayback();
+  isRecording=true;recording=[];recordingStart=Date.now();
+  recBtn.textContent='■ 녹음 중지';recBtn.classList.add('recording');
+}
+function stopRecording(){
+  isRecording=false;
+  recBtn.textContent='● 녹음';recBtn.classList.remove('recording');
+}
+function startPlayback(){
+  if(!recording.length) return;
+  isPlaying=true;plyBtn.textContent='■ 재생 중';
+  recording.forEach((ev,i)=>{
+    const t=setTimeout(()=>{
+      playNote(ev.noteIndex);
+      if(i===recording.length-1) setTimeout(()=>{isPlaying=false;plyBtn.textContent='▶ 재생';},300);
+    },ev.time);
+    pbTimeouts.push(t);
+  });
+}
+function stopPlayback(){
+  isPlaying=false;pbTimeouts.forEach(clearTimeout);pbTimeouts=[];plyBtn.textContent='▶ 재생';
+}
+
+// ── SAVE SLOTS ────────────────────────────────────────
+function loadSavedSlots(){
+  for(let i=0;i<5;i++){
+    const s=localStorage.getItem(`xylophone-slot-${i}`);
+    if(s){try{savedSlots[i]=JSON.parse(s);}catch(e){}}
+  }
+  updateSlotBtns();
+}
+function updateSlotBtns(){
+  for(let i=0;i<5;i++){
+    const b=document.getElementById(`save-slot-${i}`);
+    if(b) b.classList.toggle('has-data',!!savedSlots[i]);
+  }
+}
+function handleSlot(i){
+  if(recording.length>0){
+    savedSlots[i]=[...recording];
+    localStorage.setItem(`xylophone-slot-${i}`,JSON.stringify(savedSlots[i]));
+    updateSlotBtns();
+  } else if(savedSlots[i]){
+    recording=[...savedSlots[i]];
+  }
+}
+for(let i=0;i<5;i++) document.getElementById(`save-slot-${i}`).addEventListener('click',()=>handleSlot(i));
+
+// ── GUIDE MODE ────────────────────────────────────────
+const guideModeBtn=document.getElementById('guide-mode-btn');
+const guidePanel=document.getElementById('guide-panel');
+const guideSongSel=document.getElementById('guide-song-select');
+const guideStopBtn=document.getElementById('guide-stop-btn');
+const guideProgEl=document.getElementById('guide-progress');
+const tempoSlider=document.getElementById('tempo-slider');
+const tempoLbl=document.getElementById('tempo-label');
+
+guideModeBtn.addEventListener('click',()=>guideActive?stopGuide():startGuide(parseInt(guideSongSel.value)));
+guideStopBtn.addEventListener('click',stopGuide);
+guideSongSel.addEventListener('change',()=>{if(guideActive){stopGuide();startGuide(parseInt(guideSongSel.value));}});
+tempoSlider.addEventListener('input',e=>{
+  guideTempo=parseInt(e.target.value)/100;
+  tempoLbl.textContent=guideTempo<0.75?'느리게':guideTempo>1.4?'빠르게':'보통';
+});
+
+function startGuide(si){
+  guideActive=true;guideSongIndex=si;guideStep=0;
+  guidePanel.classList.remove('hidden');
+  guideModeBtn.textContent='따라치기 중지';guideModeBtn.classList.add('active');
+  highlightGuideKey(SONGS[si].notes[0]);
+  updateGuideProgress();
+  scheduleAutoAdv();
+}
+function stopGuide(){
+  guideActive=false;clearTimeout(guideTimeout);
+  guidePanel.classList.add('hidden');
+  guideModeBtn.textContent='따라 치기';guideModeBtn.classList.remove('active');
+  clearGuideHL();
+}
+function highlightGuideKey(ni){
+  clearGuideHL();
+  const el=document.querySelector(`[data-testid="key-${ni}"]`);
+  if(el) el.classList.add('guide-active');
+}
+function clearGuideHL(){
+  document.querySelectorAll('.key.guide-active').forEach(el=>el.classList.remove('guide-active'));
+}
+function updateGuideProgress(){
+  guideProgEl.textContent=`${guideStep+1} / ${SONGS[guideSongIndex].notes.length}`;
+}
+function scheduleAutoAdv(){
+  clearTimeout(guideTimeout);
+  guideTimeout=setTimeout(advanceGuide,3000/guideTempo);
+}
+function advanceGuide(){
+  guideStep++;
+  if(guideStep>=SONGS[guideSongIndex].notes.length){stopGuide();return;}
+  highlightGuideKey(SONGS[guideSongIndex].notes[guideStep]);
+  updateGuideProgress();
+  scheduleAutoAdv();
+}
+function checkGuideNote(ni){
+  if(!guideActive) return;
+  if(ni===SONGS[guideSongIndex].notes[guideStep]){
+    clearTimeout(guideTimeout);
+    setTimeout(advanceGuide,80);
+  }
+}
+
+// ── TEST HELPERS ──────────────────────────────────────
+window.__playNote=(i)=>playNote(i);
+window.__getMode=()=>mode;
+window.__setMode=(m)=>setMode(m);
+window.__startRecording=()=>startRecording();
+window.__stopRecording=()=>stopRecording();
+window.__getRecording=()=>[...recording];
+window.__startPlayback=()=>startPlayback();
+window.__isPlaying=()=>isPlaying;
+window.__startGuide=(si)=>startGuide(si);
+window.__stopGuide=()=>stopGuide();
+window.__getGuideState=()=>({active:guideActive,songIndex:guideSongIndex,currentStep:guideStep});
+window.__saveSlot=(i)=>{
+  if(recording.length>0) savedSlots[i]=[...recording];
+  if(savedSlots[i]) localStorage.setItem(`xylophone-slot-${i}`,JSON.stringify(savedSlots[i]));
+  updateSlotBtns();
+};
+window.__loadSlot=(i)=>{if(savedSlots[i]) recording=[...savedSlots[i]];};
+window.__getSavedSlots=()=>savedSlots.map((s,i)=>!!s||!!localStorage.getItem(`xylophone-slot-${i}`));
+
+// ── INIT ──────────────────────────────────────────────
+renderKeys();
+loadSavedSlots();
+</script>
+</body>
+</html>
